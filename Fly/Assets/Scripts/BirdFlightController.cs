@@ -45,6 +45,11 @@ public class BirdFlightController : MonoBehaviour
     private BirdFlightAudio flightAudio;
     private bool isFlying = true;
 
+    public float CurrentForwardSpeed => currentForwardSpeed;
+    public float MaxForwardSpeed => forwardSpeed + diveSpeedBonus;
+    public float FlapReadyFraction => flapCooldown <= 0f
+        ? 1f : Mathf.Clamp01(1f - (nextFlapTime - Time.time) / flapCooldown);
+
     private void Awake()
     {
         startPosition = transform.position;
@@ -63,7 +68,7 @@ public class BirdFlightController : MonoBehaviour
 
     private void Update()
     {
-        if (!isFlying) return;
+        if (!isFlying || Time.timeScale == 0f) return;
 
         float steer = 0f;
         float pitch = 0f;
