@@ -28008,7 +28008,7 @@ MonoBehaviour:
   distance: 3
   height: 1.3
   lookAhead: 4
-  followSharpness: 7
+  followSharpness: 10
 --- !u!81 &1281733043
 AudioListener:
   m_ObjectHideFlags: 0
@@ -43590,14 +43590,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa3d27008d4ea4c4eaa639300f81549d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BirdFlightController
-  forwardSpeed: 8
-  turnSpeed: 95
-  turnAcceleration: 280
-  headingResponse: 7
+  forwardSpeed: 10
+  turnSpeed: 110
+  turnAcceleration: 500
+  headingResponse: 12
   pitchSpeed: 65
-  pitchInputResponse: 5
+  pitchInputResponse: 8
   maxPitchAngle: 35
-  speedAcceleration: 2.5
+  speedAcceleration: 4.5
   climbSpeedPenalty: 3
   diveSpeedBonus: 3.5
   glideSinkRate: 0.8
@@ -43607,7 +43607,7 @@ MonoBehaviour:
   maxVerticalSpeed: 6.5
   flapCooldown: 0.7
   visual: {fileID: 1225790624}
-  bankAngle: 28
+  bankAngle: 32
   turnDipAngle: 4
 --- !u!1 &1994586393
 GameObject:
