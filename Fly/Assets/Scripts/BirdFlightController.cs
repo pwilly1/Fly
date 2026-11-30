@@ -20,6 +20,13 @@ public class BirdFlightController : MonoBehaviour
     [SerializeField] private float lowSpeedSinkMultiplier = 0.75f;
     [SerializeField] private float glideGravity = 5f;
 
+    [Header("Dive")]
+    [SerializeField] private float divePitchAngle = 55f;
+    [SerializeField] private float divePitchSpeed = 110f;
+    [SerializeField] private float diveRecoverySpeed = 45f;
+    [SerializeField] private float diveExtraSpeed = 4.5f;
+    [SerializeField] private float diveAcceleration = 8f;
+
     [Header("Flap")]
     [SerializeField] private float flapImpulse = 5f;
     [SerializeField] private float maxVerticalSpeed = 6.5f;
@@ -44,9 +51,12 @@ public class BirdFlightController : MonoBehaviour
     private Animator birdAnimator;
     private BirdFlightAudio flightAudio;
     private bool isFlying = true;
+    private bool isDiving;
+    private bool recoveringFromDive;
 
     public float CurrentForwardSpeed => currentForwardSpeed;
-    public float MaxForwardSpeed => forwardSpeed + diveSpeedBonus;
+    public float MaxForwardSpeed => forwardSpeed + diveSpeedBonus + diveExtraSpeed;
+    public bool IsDiving => isDiving;
     public float FlapReadyFraction => flapCooldown <= 0f
         ? 1f : Mathf.Clamp01(1f - (nextFlapTime - Time.time) / flapCooldown);
 
@@ -72,6 +82,7 @@ public class BirdFlightController : MonoBehaviour
 
         float steer = 0f;
         float pitch = 0f;
+        bool diveHeld = false;
         Keyboard keyboard = Keyboard.current;
 
         if (keyboard != null)
@@ -80,6 +91,7 @@ public class BirdFlightController : MonoBehaviour
             if (keyboard.dKey.isPressed) steer += 1f;
             if (keyboard.wKey.isPressed) pitch += 1f;
             if (keyboard.sKey.isPressed) pitch -= 1f;
+            diveHeld = keyboard.fKey.isPressed;
 
             if (keyboard.spaceKey.wasPressedThisFrame && Time.time >= nextFlapTime)
             {
@@ -95,21 +107,43 @@ public class BirdFlightController : MonoBehaviour
         turnRate = Mathf.MoveTowards(turnRate, steer * turnSpeed, turnAcceleration * deltaTime);
         transform.Rotate(0f, turnRate * deltaTime, 0f, Space.World);
 
-        pitchInput = Mathf.MoveTowards(pitchInput, pitch, pitchInputResponse * deltaTime);
-        float desiredPitch = Mathf.Clamp(
-            pitchAngle - pitchInput * pitchSpeed * deltaTime,
-            -maxPitchAngle,
-            maxPitchAngle);
+        isDiving = diveHeld;
+        float desiredPitch;
+        if (isDiving)
+        {
+            pitchInput = 0f;
+            recoveringFromDive = true;
+            desiredPitch = Mathf.MoveTowards(pitchAngle,
+                Mathf.Max(maxPitchAngle, divePitchAngle), divePitchSpeed * deltaTime);
+        }
+        else if (recoveringFromDive && Mathf.Approximately(pitch, 0f))
+        {
+            pitchInput = 0f;
+            desiredPitch = Mathf.MoveTowards(pitchAngle, 0f, diveRecoverySpeed * deltaTime);
+            if (Mathf.Approximately(desiredPitch, 0f)) recoveringFromDive = false;
+        }
+        else
+        {
+            pitchInput = Mathf.MoveTowards(pitchInput, pitch, pitchInputResponse * deltaTime);
+            float pitchLimit = recoveringFromDive
+                ? Mathf.Max(maxPitchAngle, divePitchAngle) : maxPitchAngle;
+            desiredPitch = Mathf.Clamp(pitchAngle - pitchInput * pitchSpeed * deltaTime,
+                -maxPitchAngle, pitchLimit);
+            if (desiredPitch <= maxPitchAngle) recoveringFromDive = false;
+        }
         transform.Rotate(desiredPitch - pitchAngle, 0f, 0f, Space.Self);
         pitchAngle = desiredPitch;
 
         float climb = Mathf.Max(0f, -pitchAngle / maxPitchAngle);
-        float dive = Mathf.Max(0f, pitchAngle / maxPitchAngle);
-        float targetSpeed = forwardSpeed - climb * climbSpeedPenalty + dive * diveSpeedBonus;
+        float dive = Mathf.Clamp01(pitchAngle / maxPitchAngle);
+        float targetSpeed = forwardSpeed - climb * climbSpeedPenalty
+            + dive * diveSpeedBonus + (isDiving ? diveExtraSpeed : 0f);
         currentForwardSpeed = Mathf.MoveTowards(
-            currentForwardSpeed, targetSpeed, speedAcceleration * deltaTime);
+            currentForwardSpeed, targetSpeed,
+            (isDiving ? diveAcceleration : speedAcceleration) * deltaTime);
         if (flightAudio != null)
-            flightAudio.UpdateWind(currentForwardSpeed, forwardSpeed, diveSpeedBonus);
+            flightAudio.UpdateWind(currentForwardSpeed, forwardSpeed,
+                diveSpeedBonus + diveExtraSpeed);
 
         float sinkRate = Mathf.Clamp(
             glideSinkRate + (forwardSpeed - currentForwardSpeed) * lowSpeedSinkMultiplier,
@@ -156,6 +190,8 @@ public class BirdFlightController : MonoBehaviour
         verticalVelocity = 0f;
         travelDirection = transform.forward;
         nextFlapTime = 0f;
+        isDiving = false;
+        recoveringFromDive = false;
         if (flightAudio != null) flightAudio.ResumeWind();
         if (wingMotion != null) wingMotion.ResetMotion();
         if (birdAnimator != null)
@@ -170,6 +206,8 @@ public class BirdFlightController : MonoBehaviour
     public void StopFlight()
     {
         isFlying = false;
+        isDiving = false;
+        recoveringFromDive = false;
         verticalVelocity = 0f;
         if (flightAudio != null) flightAudio.StopWind();
     }
