@@ -12,6 +12,12 @@ public class BirdFlightController : MonoBehaviour
     [SerializeField] private float pitchInputResponse = 5f;
     [SerializeField] private float maxPitchAngle = 35f;
 
+    [Header("Plane Controls Prototype")]
+    [SerializeField] private float rollSpeed = 110f;
+    [SerializeField] private float autoLevelSpeed = 80f;
+    [SerializeField] private float bankTurnSpeed = 65f;
+    [SerializeField] private float rudderTurnSpeed = 55f;
+
     [Header("Glide")]
     [SerializeField] private float speedAcceleration = 2.5f;
     [SerializeField] private float climbSpeedPenalty = 3f;
@@ -40,6 +46,9 @@ public class BirdFlightController : MonoBehaviour
     private float pitchAngle;
     private float pitchInput;
     private float turnRate;
+    private float rollAngle;
+    private bool planeControls = true;
+    private Quaternion headingRotation;
     private float currentForwardSpeed;
     private float verticalVelocity;
     private Vector3 travelDirection;
@@ -57,6 +66,7 @@ public class BirdFlightController : MonoBehaviour
     public float CurrentForwardSpeed => currentForwardSpeed;
     public float MaxForwardSpeed => forwardSpeed + diveSpeedBonus + diveExtraSpeed;
     public bool IsDiving => isDiving;
+    public bool PlaneControls => planeControls;
     public float FlapReadyFraction => flapCooldown <= 0f
         ? 1f : Mathf.Clamp01(1f - (nextFlapTime - Time.time) / flapCooldown);
 
@@ -64,6 +74,7 @@ public class BirdFlightController : MonoBehaviour
     {
         startPosition = transform.position;
         startRotation = transform.rotation;
+        headingRotation = startRotation;
         currentForwardSpeed = forwardSpeed;
         travelDirection = transform.forward;
         if (visual != null) startVisualRotation = visual.localRotation;
@@ -81,6 +92,7 @@ public class BirdFlightController : MonoBehaviour
         if (!isFlying || Time.timeScale == 0f) return;
 
         float steer = 0f;
+        float rudder = 0f;
         float pitch = 0f;
         bool diveHeld = false;
         Keyboard keyboard = Keyboard.current;
@@ -89,9 +101,24 @@ public class BirdFlightController : MonoBehaviour
         {
             if (keyboard.aKey.isPressed) steer -= 1f;
             if (keyboard.dKey.isPressed) steer += 1f;
+            if (keyboard.qKey.isPressed) rudder -= 1f;
+            if (keyboard.eKey.isPressed) rudder += 1f;
             if (keyboard.wKey.isPressed) pitch += 1f;
             if (keyboard.sKey.isPressed) pitch -= 1f;
             diveHeld = keyboard.fKey.isPressed;
+
+            if (keyboard.tKey.wasPressedThisFrame)
+            {
+                if (planeControls)
+                {
+                    transform.rotation = headingRotation * Quaternion.Euler(pitchAngle, 0f, 0f);
+                    rollAngle = 0f;
+                }
+                else headingRotation = transform.rotation * Quaternion.Euler(-pitchAngle, 0f, 0f);
+                turnRate = 0f;
+                planeControls = !planeControls;
+                travelDirection = transform.forward;
+            }
 
             if (keyboard.spaceKey.wasPressedThisFrame && !diveHeld
                 && Time.time >= nextFlapTime)
@@ -105,8 +132,26 @@ public class BirdFlightController : MonoBehaviour
         }
 
         float deltaTime = Time.deltaTime;
-        turnRate = Mathf.MoveTowards(turnRate, steer * turnSpeed, turnAcceleration * deltaTime);
-        transform.Rotate(0f, turnRate * deltaTime, 0f, Space.World);
+        if (planeControls)
+        {
+            float rollDelta = Mathf.Approximately(steer, 0f)
+                ? Mathf.MoveTowards(rollAngle, 0f, autoLevelSpeed * deltaTime) - rollAngle
+                : steer * rollSpeed * deltaTime;
+            rollAngle = Mathf.DeltaAngle(0f, rollAngle + rollDelta);
+
+            float desiredTurnRate = Mathf.Sin(rollAngle * Mathf.Deg2Rad) * bankTurnSpeed
+                + rudder * rudderTurnSpeed;
+            turnRate = Mathf.MoveTowards(turnRate, desiredTurnRate,
+                turnAcceleration * deltaTime);
+            headingRotation = Quaternion.AngleAxis(turnRate * deltaTime, Vector3.up)
+                * headingRotation;
+        }
+        else
+        {
+            turnRate = Mathf.MoveTowards(turnRate, steer * turnSpeed,
+                turnAcceleration * deltaTime);
+            transform.Rotate(0f, turnRate * deltaTime, 0f, Space.World);
+        }
 
         isDiving = diveHeld;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", isDiving);
@@ -133,11 +178,18 @@ public class BirdFlightController : MonoBehaviour
                 -maxPitchAngle, pitchLimit);
             if (desiredPitch <= maxPitchAngle) recoveringFromDive = false;
         }
-        transform.Rotate(desiredPitch - pitchAngle, 0f, 0f, Space.Self);
+        if (planeControls)
+            transform.rotation = headingRotation
+                * Quaternion.Euler(desiredPitch, 0f, 0f)
+                * Quaternion.Euler(0f, 0f, -rollAngle);
+        else transform.Rotate(desiredPitch - pitchAngle, 0f, 0f, Space.Self);
         pitchAngle = desiredPitch;
 
-        float climb = Mathf.Max(0f, -pitchAngle / maxPitchAngle);
-        float dive = Mathf.Clamp01(pitchAngle / maxPitchAngle);
+        float effectivePitch = planeControls
+            ? -Mathf.Asin(Mathf.Clamp(transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg
+            : pitchAngle;
+        float climb = Mathf.Max(0f, -effectivePitch / maxPitchAngle);
+        float dive = Mathf.Clamp01(effectivePitch / maxPitchAngle);
         float targetSpeed = forwardSpeed - climb * climbSpeedPenalty
             + dive * diveSpeedBonus + (isDiving ? diveExtraSpeed : 0f);
         currentForwardSpeed = Mathf.MoveTowards(
@@ -161,7 +213,7 @@ public class BirdFlightController : MonoBehaviour
         if (visual != null)
         {
             float bankAmount = turnRate / Mathf.Max(turnSpeed, 0.01f);
-            Quaternion bank = Quaternion.Euler(
+            Quaternion bank = planeControls ? startVisualRotation : Quaternion.Euler(
                 Mathf.Abs(bankAmount) * turnDipAngle, 0f, -bankAmount * bankAngle);
             visual.localRotation = Quaternion.Slerp(
                 visual.localRotation,
@@ -186,9 +238,11 @@ public class BirdFlightController : MonoBehaviour
     public void RespawnAt(Vector3 position, Quaternion rotation)
     {
         transform.SetPositionAndRotation(position, rotation);
+        headingRotation = rotation;
         pitchAngle = 0f;
         pitchInput = 0f;
         turnRate = 0f;
+        rollAngle = 0f;
         currentForwardSpeed = forwardSpeed;
         verticalVelocity = 0f;
         travelDirection = transform.forward;
