@@ -93,7 +93,8 @@ public class BirdFlightController : MonoBehaviour
             if (keyboard.sKey.isPressed) pitch -= 1f;
             diveHeld = keyboard.fKey.isPressed;
 
-            if (keyboard.spaceKey.wasPressedThisFrame && Time.time >= nextFlapTime)
+            if (keyboard.spaceKey.wasPressedThisFrame && !diveHeld
+                && Time.time >= nextFlapTime)
             {
                 verticalVelocity = Mathf.Min(verticalVelocity + flapImpulse, maxVerticalSpeed);
                 nextFlapTime = Time.time + flapCooldown;
@@ -108,6 +109,7 @@ public class BirdFlightController : MonoBehaviour
         transform.Rotate(0f, turnRate * deltaTime, 0f, Space.World);
 
         isDiving = diveHeld;
+        if (birdAnimator != null) birdAnimator.SetBool("Diving", isDiving);
         float desiredPitch;
         if (isDiving)
         {
@@ -173,6 +175,7 @@ public class BirdFlightController : MonoBehaviour
         visual = birdVisual;
         wingMotion = visual != null ? visual.GetComponent<BirdWingMotion>() : null;
         birdAnimator = visual != null ? visual.GetComponent<Animator>() : null;
+        if (birdAnimator != null) birdAnimator.SetBool("Diving", isDiving);
     }
 
     public void ResetFlight()
@@ -196,6 +199,7 @@ public class BirdFlightController : MonoBehaviour
         if (wingMotion != null) wingMotion.ResetMotion();
         if (birdAnimator != null)
         {
+            birdAnimator.SetBool("Diving", false);
             birdAnimator.ResetTrigger("Flap");
             birdAnimator.Play("Glide", 0, 0f);
         }
@@ -208,6 +212,7 @@ public class BirdFlightController : MonoBehaviour
         isFlying = false;
         isDiving = false;
         recoveringFromDive = false;
+        if (birdAnimator != null) birdAnimator.SetBool("Diving", false);
         verticalVelocity = 0f;
         if (flightAudio != null) flightAudio.StopWind();
     }
