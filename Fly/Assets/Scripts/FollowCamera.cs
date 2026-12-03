@@ -6,7 +6,6 @@ public class FollowCamera : MonoBehaviour
     [SerializeField] private Transform target;
     [SerializeField] private float distance = 8f;
     [SerializeField] private float height = 2f;
-    [SerializeField] private float lookAhead = 4f;
     [SerializeField] private float followSharpness = 7f;
 
     [Header("Hold Right Click To Look Around")]
@@ -52,26 +51,19 @@ public class FollowCamera : MonoBehaviour
             lookWeight = Mathf.Lerp(lookWeight, 0f, returnBlend);
         }
 
-        Vector3 chasePosition = target.position - target.forward * distance + Vector3.up * height;
-        Vector3 flatForward = Vector3.ProjectOnPlane(target.forward, Vector3.up).normalized;
-        if (flatForward.sqrMagnitude < 0.001f) flatForward = Vector3.forward;
-        float orbitRadius = Mathf.Sqrt(distance * distance + height * height);
-        float baseElevation = Mathf.Atan2(height, distance) * Mathf.Rad2Deg;
-        float elevation = Mathf.Clamp(baseElevation + lookPitch, -70f, 80f) * Mathf.Deg2Rad;
-        Vector3 orbitBack = -flatForward * (Mathf.Cos(elevation) * orbitRadius)
-            + Vector3.up * (Mathf.Sin(elevation) * orbitRadius);
-        orbitBack = Quaternion.AngleAxis(lookYaw, Vector3.up) * orbitBack;
-        Vector3 birdCenter = target.position;
-        Vector3 orbitPosition = birdCenter + orbitBack;
+        Vector3 chaseOffset = -target.forward * distance + Vector3.up * height;
+        Vector3 chasePosition = target.position + chaseOffset;
+        Vector3 orbitRight = Vector3.Cross(Vector3.up, target.forward).normalized;
+        if (orbitRight.sqrMagnitude < 0.001f) orbitRight = Vector3.right;
+        Vector3 orbitBack = Quaternion.AngleAxis(lookYaw, Vector3.up)
+            * (Quaternion.AngleAxis(lookPitch, orbitRight) * chaseOffset);
+        Vector3 orbitPosition = target.position + orbitBack;
         Vector3 desiredPosition = Vector3.Lerp(chasePosition, orbitPosition, lookWeight);
         float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
         transform.position = Vector3.Lerp(transform.position, desiredPosition, blend);
 
-        Vector3 lookPoint = Vector3.Lerp(target.position + target.forward * lookAhead,
-            birdCenter, lookWeight);
-        Quaternion desiredRotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
-        transform.rotation = lookingAround ? desiredRotation
-            : Quaternion.Slerp(transform.rotation, desiredRotation, blend);
+        Quaternion desiredRotation = Quaternion.LookRotation(target.position - transform.position, Vector3.up);
+        transform.rotation = desiredRotation;
     }
 
     public void SetTarget(Transform followTarget)
