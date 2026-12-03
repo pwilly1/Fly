@@ -254,6 +254,9 @@ public class BirdFlightController : MonoBehaviour
 
         boostEndTime = Time.time + boostDuration;
         nextBoostTime = Time.time + boostCooldown;
+        if (birdAnimator != null && !isDiving
+            && (Keyboard.current == null || !Keyboard.current.fKey.isPressed))
+            birdAnimator.SetTrigger("Boost");
         return true;
     }
 
@@ -280,6 +283,7 @@ public class BirdFlightController : MonoBehaviour
         {
             birdAnimator.SetBool("Diving", false);
             birdAnimator.ResetTrigger("Flap");
+            birdAnimator.ResetTrigger("Boost");
             birdAnimator.Play("Glide", 0, 0f);
         }
         if (visual != null) visual.localRotation = startVisualRotation;
@@ -292,6 +296,7 @@ public class BirdFlightController : MonoBehaviour
         isDiving = false;
         recoveringFromDive = false;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", false);
+        if (birdAnimator != null) birdAnimator.ResetTrigger("Boost");
         verticalVelocity = 0f;
         boostSpeed = 0f;
         boostEndTime = 0f;
