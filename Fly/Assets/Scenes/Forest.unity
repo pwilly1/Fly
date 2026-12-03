@@ -44707,14 +44707,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa3d27008d4ea4c4eaa639300f81549d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BirdFlightController
-  forwardSpeed: 10
+  forwardSpeed: 12.5
   turnSpeed: 110
   turnAcceleration: 500
   headingResponse: 12
   pitchSpeed: 65
   pitchInputResponse: 8
   maxPitchAngle: 35
-  speedAcceleration: 4.5
+  speedAcceleration: 6
   climbSpeedPenalty: 3
   diveSpeedBonus: 3.5
   glideSinkRate: 0.8
