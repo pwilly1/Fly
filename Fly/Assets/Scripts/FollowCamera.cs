@@ -19,9 +19,15 @@ public class FollowCamera : MonoBehaviour
     private float lookYaw;
     private float lookPitch;
     private float lookWeight;
+    private Transform orbitPivot;
     private bool cursorCaptured;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
+
+    private void Awake()
+    {
+        ResolveOrbitPivot();
+    }
 
     private void LateUpdate()
     {
@@ -59,14 +65,14 @@ public class FollowCamera : MonoBehaviour
         Vector3 orbitBack = -flatForward * (Mathf.Cos(elevation) * orbitRadius)
             + Vector3.up * (Mathf.Sin(elevation) * orbitRadius);
         orbitBack = Quaternion.AngleAxis(lookYaw, Vector3.up) * orbitBack;
-        Vector3 orbitPosition = target.position + orbitBack;
+        Vector3 birdCenter = orbitPivot != null ? orbitPivot.position : target.position;
+        Vector3 orbitPosition = birdCenter + orbitBack;
         Vector3 desiredPosition = Vector3.Lerp(chasePosition, orbitPosition, lookWeight);
         float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
         transform.position = Vector3.Lerp(transform.position, desiredPosition, blend);
 
-        Vector3 lookPoint = target.position
-            + target.forward * Mathf.Lerp(lookAhead, 0.7f, lookWeight)
-            + Vector3.up * (0.5f * lookWeight);
+        Vector3 lookPoint = Vector3.Lerp(target.position + target.forward * lookAhead,
+            birdCenter, lookWeight);
         Quaternion desiredRotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
         transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, blend);
     }
@@ -74,10 +80,17 @@ public class FollowCamera : MonoBehaviour
     public void SetTarget(Transform followTarget)
     {
         target = followTarget;
+        ResolveOrbitPivot();
         lookYaw = 0f;
         lookPitch = 0f;
         lookWeight = 0f;
         if (cursorCaptured) ReleaseCursor();
+    }
+
+    private void ResolveOrbitPivot()
+    {
+        Animator animator = target != null ? target.GetComponentInChildren<Animator>() : null;
+        orbitPivot = animator != null ? animator.transform : target;
     }
 
     private void CaptureCursor()
