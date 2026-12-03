@@ -19,7 +19,7 @@ public class BirdFlightController : MonoBehaviour
     [SerializeField] private float rudderTurnSpeed = 55f;
 
     [Header("Dodge")]
-    [SerializeField] private float dodgeDistance = 3f;
+    [SerializeField] private float dodgeDistance = 4f;
     [SerializeField] private float dodgeDuration = 0.32f;
     [SerializeField] private float dodgeCooldown = 0.6f;
     [SerializeField] private float dodgeBankAngle = 28f;
