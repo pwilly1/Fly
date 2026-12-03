@@ -109,12 +109,6 @@ public class BirdFlightController : MonoBehaviour
 
             if (keyboard.tKey.wasPressedThisFrame)
             {
-                if (planeControls)
-                {
-                    transform.rotation = headingRotation * Quaternion.Euler(pitchAngle, 0f, 0f);
-                    rollAngle = 0f;
-                }
-                else headingRotation = transform.rotation * Quaternion.Euler(-pitchAngle, 0f, 0f);
                 turnRate = 0f;
                 planeControls = !planeControls;
                 travelDirection = transform.forward;
@@ -132,26 +126,26 @@ public class BirdFlightController : MonoBehaviour
         }
 
         float deltaTime = Time.deltaTime;
+        float rollInput = planeControls ? steer : rudder;
+        float rollDelta = Mathf.Approximately(rollInput, 0f)
+            ? Mathf.MoveTowards(rollAngle, 0f, autoLevelSpeed * deltaTime) - rollAngle
+            : rollInput * rollSpeed * deltaTime;
+        rollAngle = Mathf.DeltaAngle(0f, rollAngle + rollDelta);
+
+        float desiredTurnRate;
         if (planeControls)
         {
-            float rollDelta = Mathf.Approximately(steer, 0f)
-                ? Mathf.MoveTowards(rollAngle, 0f, autoLevelSpeed * deltaTime) - rollAngle
-                : steer * rollSpeed * deltaTime;
-            rollAngle = Mathf.DeltaAngle(0f, rollAngle + rollDelta);
-
-            float desiredTurnRate = Mathf.Sin(rollAngle * Mathf.Deg2Rad) * bankTurnSpeed
+            desiredTurnRate = Mathf.Sin(rollAngle * Mathf.Deg2Rad) * bankTurnSpeed
                 + rudder * rudderTurnSpeed;
-            turnRate = Mathf.MoveTowards(turnRate, desiredTurnRate,
-                turnAcceleration * deltaTime);
-            headingRotation = Quaternion.AngleAxis(turnRate * deltaTime, Vector3.up)
-                * headingRotation;
         }
         else
         {
-            turnRate = Mathf.MoveTowards(turnRate, steer * turnSpeed,
-                turnAcceleration * deltaTime);
-            transform.Rotate(0f, turnRate * deltaTime, 0f, Space.World);
+            desiredTurnRate = steer * turnSpeed;
         }
+        turnRate = Mathf.MoveTowards(turnRate, desiredTurnRate,
+            turnAcceleration * deltaTime);
+        headingRotation = Quaternion.AngleAxis(turnRate * deltaTime, Vector3.up)
+            * headingRotation;
 
         isDiving = diveHeld;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", isDiving);
@@ -178,11 +172,9 @@ public class BirdFlightController : MonoBehaviour
                 -maxPitchAngle, pitchLimit);
             if (desiredPitch <= maxPitchAngle) recoveringFromDive = false;
         }
-        if (planeControls)
-            transform.rotation = headingRotation
-                * Quaternion.Euler(desiredPitch, 0f, 0f)
-                * Quaternion.Euler(0f, 0f, -rollAngle);
-        else transform.Rotate(desiredPitch - pitchAngle, 0f, 0f, Space.Self);
+        transform.rotation = headingRotation
+            * Quaternion.Euler(desiredPitch, 0f, 0f)
+            * Quaternion.Euler(0f, 0f, -rollAngle);
         pitchAngle = desiredPitch;
 
         float effectivePitch = planeControls
