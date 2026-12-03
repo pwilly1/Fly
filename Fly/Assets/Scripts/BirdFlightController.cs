@@ -18,6 +18,10 @@ public class BirdFlightController : MonoBehaviour
     [SerializeField] private float bankTurnSpeed = 65f;
     [SerializeField] private float rudderTurnSpeed = 55f;
 
+    [Header("Quick Roll")]
+    [SerializeField] private float quickRollDuration = 0.5f;
+    [SerializeField] private float quickRollCooldown = 0.65f;
+
     [Header("Glide")]
     [SerializeField] private float speedAcceleration = 2.5f;
     [SerializeField] private float climbSpeedPenalty = 3f;
@@ -54,6 +58,9 @@ public class BirdFlightController : MonoBehaviour
     private float pitchInput;
     private float turnRate;
     private float rollAngle;
+    private float quickRollStartedAt = float.NegativeInfinity;
+    private float nextQuickRollTime;
+    private float quickRollDirection;
     private bool planeControls;
     private Quaternion headingRotation;
     private float currentForwardSpeed;
@@ -66,6 +73,7 @@ public class BirdFlightController : MonoBehaviour
     private Vector3 startPosition;
     private Quaternion startRotation;
     private Quaternion startVisualRotation;
+    private Quaternion smoothedVisualRotation;
     private BirdWingMotion wingMotion;
     private Animator birdAnimator;
     private BirdFlightAudio flightAudio;
@@ -78,6 +86,8 @@ public class BirdFlightController : MonoBehaviour
     public bool IsDiving => isDiving;
     public bool IsBoosting => isFlying && Time.time < boostEndTime;
     public bool PlaneControls => planeControls;
+    public bool IsQuickRolling => !planeControls && quickRollDirection != 0f
+        && Time.time - quickRollStartedAt < quickRollDuration;
     public float BoostReadyFraction => boostCooldown <= 0f
         ? 1f : Mathf.Clamp01(1f - (nextBoostTime - Time.time) / boostCooldown);
     public float FlapReadyFraction => flapCooldown <= 0f
@@ -90,7 +100,11 @@ public class BirdFlightController : MonoBehaviour
         headingRotation = startRotation;
         currentForwardSpeed = forwardSpeed;
         travelDirection = transform.forward;
-        if (visual != null) startVisualRotation = visual.localRotation;
+        if (visual != null)
+        {
+            startVisualRotation = visual.localRotation;
+            smoothedVisualRotation = startVisualRotation;
+        }
         if (visual != null) wingMotion = visual.GetComponent<BirdWingMotion>();
         if (visual != null) birdAnimator = visual.GetComponent<Animator>();
         if (visual != null && visual.GetComponentInChildren<SkinnedMeshRenderer>() == null
@@ -124,7 +138,15 @@ public class BirdFlightController : MonoBehaviour
             {
                 turnRate = 0f;
                 planeControls = !planeControls;
+                rollAngle = 0f;
+                quickRollDirection = 0f;
                 travelDirection = transform.forward;
+            }
+
+            if (!planeControls && Time.time >= nextQuickRollTime)
+            {
+                if (keyboard.qKey.wasPressedThisFrame) StartQuickRoll(-1f);
+                else if (keyboard.eKey.wasPressedThisFrame) StartQuickRoll(1f);
             }
 
             if (keyboard.spaceKey.wasPressedThisFrame && !diveHeld
@@ -143,11 +165,13 @@ public class BirdFlightController : MonoBehaviour
         }
 
         float deltaTime = Time.deltaTime;
-        float rollInput = planeControls ? steer : rudder;
-        float rollDelta = Mathf.Approximately(rollInput, 0f)
-            ? Mathf.MoveTowards(rollAngle, 0f, autoLevelSpeed * deltaTime) - rollAngle
-            : rollInput * rollSpeed * deltaTime;
-        rollAngle = Mathf.DeltaAngle(0f, rollAngle + rollDelta);
+        if (planeControls)
+        {
+            float rollDelta = Mathf.Approximately(steer, 0f)
+                ? Mathf.MoveTowards(rollAngle, 0f, autoLevelSpeed * deltaTime) - rollAngle
+                : steer * rollSpeed * deltaTime;
+            rollAngle = Mathf.DeltaAngle(0f, rollAngle + rollDelta);
+        }
 
         float desiredTurnRate;
         if (planeControls)
@@ -227,17 +251,38 @@ public class BirdFlightController : MonoBehaviour
             float bankAmount = turnRate / Mathf.Max(turnSpeed, 0.01f);
             Quaternion bank = planeControls ? startVisualRotation : startVisualRotation
                 * Quaternion.Euler(Mathf.Abs(bankAmount) * turnDipAngle, 0f,
-                    -bankAmount * bankAngle - rollAngle);
-            visual.localRotation = Quaternion.Slerp(
-                visual.localRotation,
-                bank,
-                1f - Mathf.Exp(-8f * deltaTime));
+                    -bankAmount * bankAngle);
+            smoothedVisualRotation = Quaternion.Slerp(
+                smoothedVisualRotation, bank, 1f - Mathf.Exp(-8f * deltaTime));
+            float quickRollAngle = 0f;
+            if (IsQuickRolling)
+            {
+                float progress = Mathf.Clamp01((Time.time - quickRollStartedAt)
+                    / Mathf.Max(quickRollDuration, 0.01f));
+                quickRollAngle = -quickRollDirection * 360f
+                    * Mathf.SmoothStep(0f, 1f, progress);
+            }
+            else quickRollDirection = 0f;
+            visual.localRotation = smoothedVisualRotation
+                * Quaternion.AngleAxis(quickRollAngle, Vector3.forward);
         }
+    }
+
+    private void StartQuickRoll(float direction)
+    {
+        quickRollDirection = direction;
+        quickRollStartedAt = Time.time;
+        nextQuickRollTime = Time.time + Mathf.Max(quickRollCooldown, quickRollDuration);
     }
 
     public void SetVisual(Transform birdVisual)
     {
         visual = birdVisual;
+        if (visual != null)
+        {
+            startVisualRotation = visual.localRotation;
+            smoothedVisualRotation = startVisualRotation;
+        }
         wingMotion = visual != null ? visual.GetComponent<BirdWingMotion>() : null;
         birdAnimator = visual != null ? visual.GetComponent<Animator>() : null;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", isDiving);
@@ -268,6 +313,9 @@ public class BirdFlightController : MonoBehaviour
         pitchInput = 0f;
         turnRate = 0f;
         rollAngle = 0f;
+        quickRollDirection = 0f;
+        quickRollStartedAt = float.NegativeInfinity;
+        nextQuickRollTime = 0f;
         currentForwardSpeed = forwardSpeed;
         boostSpeed = 0f;
         boostEndTime = 0f;
@@ -286,6 +334,7 @@ public class BirdFlightController : MonoBehaviour
             birdAnimator.ResetTrigger("Boost");
             birdAnimator.Play("Glide", 0, 0f);
         }
+        smoothedVisualRotation = startVisualRotation;
         if (visual != null) visual.localRotation = startVisualRotation;
         isFlying = true;
     }
@@ -300,6 +349,7 @@ public class BirdFlightController : MonoBehaviour
         verticalVelocity = 0f;
         boostSpeed = 0f;
         boostEndTime = 0f;
+        quickRollDirection = 0f;
         if (flightAudio != null) flightAudio.StopWind();
     }
 }
