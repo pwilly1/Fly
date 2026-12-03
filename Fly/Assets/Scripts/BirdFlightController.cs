@@ -47,7 +47,7 @@ public class BirdFlightController : MonoBehaviour
     private float pitchInput;
     private float turnRate;
     private float rollAngle;
-    private bool planeControls = true;
+    private bool planeControls;
     private Quaternion headingRotation;
     private float currentForwardSpeed;
     private float verticalVelocity;
@@ -174,7 +174,7 @@ public class BirdFlightController : MonoBehaviour
         }
         transform.rotation = headingRotation
             * Quaternion.Euler(desiredPitch, 0f, 0f)
-            * Quaternion.Euler(0f, 0f, -rollAngle);
+            * Quaternion.Euler(0f, 0f, planeControls ? -rollAngle : 0f);
         pitchAngle = desiredPitch;
 
         float effectivePitch = planeControls
@@ -205,8 +205,9 @@ public class BirdFlightController : MonoBehaviour
         if (visual != null)
         {
             float bankAmount = turnRate / Mathf.Max(turnSpeed, 0.01f);
-            Quaternion bank = planeControls ? startVisualRotation : Quaternion.Euler(
-                Mathf.Abs(bankAmount) * turnDipAngle, 0f, -bankAmount * bankAngle);
+            Quaternion bank = planeControls ? startVisualRotation : startVisualRotation
+                * Quaternion.Euler(Mathf.Abs(bankAmount) * turnDipAngle, 0f,
+                    -bankAmount * bankAngle - rollAngle);
             visual.localRotation = Quaternion.Slerp(
                 visual.localRotation,
                 bank,
