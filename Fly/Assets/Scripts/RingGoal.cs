@@ -62,6 +62,8 @@ public class RingGoal : MonoBehaviour
 
         if (nextRingIndex < rings.Length && CrossedRing(rings[nextRingIndex], currentPosition))
         {
+            WindRingVisual visual = rings[nextRingIndex].GetComponentInChildren<WindRingVisual>(true);
+            if (visual != null) visual.OnPassed();
             nextRingIndex++;
             if (nextRingIndex == rings.Length)
             {
@@ -92,6 +94,12 @@ public class RingGoal : MonoBehaviour
 
         if (flightController != null) flightController.ResetFlight();
         nextRingIndex = 0;
+        foreach (Transform ring in rings)
+        {
+            if (ring == null) continue;
+            WindRingVisual visual = ring.GetComponentInChildren<WindRingVisual>(true);
+            if (visual != null) visual.ResetVisual();
+        }
         checkpointPosition = bird.position;
         checkpointRotation = bird.rotation;
         runStartedAt = Time.time;
