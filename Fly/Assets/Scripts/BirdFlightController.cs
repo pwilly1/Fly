@@ -81,7 +81,6 @@ public class BirdFlightController : MonoBehaviour
     private BirdWingMotion wingMotion;
     private Animator birdAnimator;
     private BirdFlightAudio flightAudio;
-    private FollowCamera followCamera;
     private bool isFlying = true;
     private bool isDiving;
     private bool recoveringFromDive;
@@ -116,7 +115,6 @@ public class BirdFlightController : MonoBehaviour
             visual.gameObject.AddComponent<BirdMeshBinder>();
         flightAudio = GetComponent<BirdFlightAudio>();
         if (flightAudio == null) flightAudio = gameObject.AddComponent<BirdFlightAudio>();
-        followCamera = FindAnyObjectByType<FollowCamera>();
     }
 
     private void Update()
@@ -145,8 +143,6 @@ public class BirdFlightController : MonoBehaviour
                 planeControls = !planeControls;
                 rollAngle = 0f;
                 dodgeSide = 0f;
-                if (planeControls && followCamera != null)
-                    followCamera.ResetDodgeFraming();
                 travelDirection = transform.forward;
             }
 
@@ -258,10 +254,8 @@ public class BirdFlightController : MonoBehaviour
             float progress = Mathf.Clamp01((Time.time - dodgeStartedAt)
                 / Mathf.Max(dodgeDuration, 0.01f));
             float easedProgress = Mathf.SmoothStep(0f, 1f, progress);
-            float dodgeStep = (easedProgress - dodgeLastProgress) * dodgeDistance;
-            transform.position += dodgeWorldDirection * dodgeStep;
-            if (followCamera != null)
-                followCamera.AddDodgeDistance(dodgeSide * dodgeStep);
+            transform.position += dodgeWorldDirection
+                * ((easedProgress - dodgeLastProgress) * dodgeDistance);
             dodgeLastProgress = easedProgress;
             if (progress >= 1f) dodgeSide = 0f;
         }
@@ -284,7 +278,6 @@ public class BirdFlightController : MonoBehaviour
 
     private void StartDodge(float direction)
     {
-        if (followCamera == null) followCamera = FindAnyObjectByType<FollowCamera>();
         dodgeSide = direction;
         dodgeStartedAt = Time.time;
         nextDodgeTime = Time.time + Mathf.Max(dodgeCooldown, dodgeDuration);
@@ -327,7 +320,6 @@ public class BirdFlightController : MonoBehaviour
     public void RespawnAt(Vector3 position, Quaternion rotation)
     {
         transform.SetPositionAndRotation(position, rotation);
-        if (followCamera != null) followCamera.ResetDodgeFraming();
         headingRotation = rotation;
         pitchAngle = 0f;
         pitchInput = 0f;
