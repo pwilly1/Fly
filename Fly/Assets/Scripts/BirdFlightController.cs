@@ -159,7 +159,7 @@ public class BirdFlightController : MonoBehaviour
                 verticalVelocity = Mathf.Min(verticalVelocity + flapImpulse, maxVerticalSpeed);
                 nextFlapTime = Time.time + flapCooldown;
                 if (wingMotion != null) wingMotion.Flap();
-                if (birdAnimator != null) birdAnimator.SetTrigger("Flap");
+                if (birdAnimator != null && !IsDodging) birdAnimator.SetTrigger("Flap");
                 if (flightAudio != null) flightAudio.PlayFlap();
             }
 
@@ -261,6 +261,7 @@ public class BirdFlightController : MonoBehaviour
             if (progress >= 1f && Time.time - dodgeStartedAt >= dodgeRollDuration)
                 dodgeSide = 0f;
         }
+        if (birdAnimator != null) birdAnimator.SetBool("Dodging", IsDodging);
 
         if (visual != null)
         {
@@ -293,6 +294,11 @@ public class BirdFlightController : MonoBehaviour
         Vector3 right = headingRotation * Vector3.right;
         right.y = 0f;
         dodgeWorldDirection = right.normalized * direction;
+        if (birdAnimator != null)
+        {
+            birdAnimator.ResetTrigger("Flap");
+            birdAnimator.ResetTrigger("Boost");
+        }
     }
 
     public void SetVisual(Transform birdVisual)
@@ -306,6 +312,7 @@ public class BirdFlightController : MonoBehaviour
         wingMotion = visual != null ? visual.GetComponent<BirdWingMotion>() : null;
         birdAnimator = visual != null ? visual.GetComponent<Animator>() : null;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", isDiving);
+        if (birdAnimator != null) birdAnimator.SetBool("Dodging", IsDodging);
     }
 
     public void ResetFlight()
@@ -319,7 +326,7 @@ public class BirdFlightController : MonoBehaviour
 
         boostEndTime = Time.time + boostDuration;
         nextBoostTime = Time.time + boostCooldown;
-        if (birdAnimator != null && !isDiving
+        if (birdAnimator != null && !isDiving && !IsDodging
             && (Keyboard.current == null || !Keyboard.current.fKey.isPressed))
             birdAnimator.SetTrigger("Boost");
         return true;
@@ -352,6 +359,7 @@ public class BirdFlightController : MonoBehaviour
         if (birdAnimator != null)
         {
             birdAnimator.SetBool("Diving", false);
+            birdAnimator.SetBool("Dodging", false);
             birdAnimator.ResetTrigger("Flap");
             birdAnimator.ResetTrigger("Boost");
             birdAnimator.Play("Glide", 0, 0f);
@@ -367,6 +375,7 @@ public class BirdFlightController : MonoBehaviour
         isDiving = false;
         recoveringFromDive = false;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", false);
+        if (birdAnimator != null) birdAnimator.SetBool("Dodging", false);
         if (birdAnimator != null) birdAnimator.ResetTrigger("Boost");
         verticalVelocity = 0f;
         boostSpeed = 0f;
