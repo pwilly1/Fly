@@ -1,7 +1,7 @@
 """Build an editable boost action on the existing bird rig and export it for Unity.
 
-Run from Blender with BirdDive.blend open:
-    blender -b BirdDive.blend --python build_boost.py
+Run from Blender with BirdAnimations.blend open:
+    blender -b BirdAnimations.blend --python build_boost.py
 """
 
 from pathlib import Path
@@ -41,7 +41,6 @@ def sample(action, frame):
 glide = sample(find_action("BirdGlide"), 1)
 upstroke = sample(find_action("BirdFly"), 31)
 power_stroke = sample(find_action("BirdFly"), 13)
-recovery = sample(find_action("BirdFly"), 19)
 tucked = sample(find_action("BirdDive_TuckedWings"), 1)
 
 
@@ -63,13 +62,30 @@ def blend_pose(first, second, amount, emphasize=1.0):
     return pose
 
 
+def tuck_wings(base, wing_pose):
+    """Keep the gliding body and draw only the wing joints inward."""
+    wing_bones = {
+        "LeftShoulder", "RightShoulder",
+        "LeftArm", "RightArm",
+        "LeftForeArm", "RightForeArm",
+        "LeftFrontFoot", "RightFrontFoot",
+        "LeftFrontToeBase", "RightFrontToeBase",
+    }
+    return {
+        name: (location, wing_pose[name][1], scale) if name in wing_bones
+        else (location, rotation, scale)
+        for name, (location, rotation, scale) in base.items()
+    }
+
+
+full_tuck = tuck_wings(glide, tucked)
 poses = [
     (1, glide),
-    (4, blend_pose(glide, upstroke, 1.0, 1.15)),
-    (11, blend_pose(glide, power_stroke, 1.0, 1.25)),
-    (16, blend_pose(glide, recovery, 0.8, 1.1)),
-    (22, blend_pose(glide, tucked, 0.25)),
-    (28, glide),
+    (4, blend_pose(glide, upstroke, 1.0, 1.2)),
+    (9, blend_pose(glide, power_stroke, 1.0, 1.45)),
+    (13, blend_pose(glide, full_tuck, 0.5)),
+    (17, full_tuck),
+    (28, full_tuck),
 ]
 
 old_action = bpy.data.actions.get(ACTION_NAME)
@@ -93,7 +109,7 @@ for frame, pose in poses:
 scene.render.fps = 30
 scene.frame_start = 1
 scene.frame_end = 28
-scene.frame_set(11)
+scene.frame_set(9)
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_OUTPUT), check_existing=False)
 
 bpy.ops.object.select_all(action="DESELECT")

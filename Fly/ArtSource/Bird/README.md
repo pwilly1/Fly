@@ -2,11 +2,11 @@
 
 `BirdAnimations.blend` is the editable Blender file for the current bird rig. It contains the textured model, armature, imported Glide and Fly actions, `BirdDive_TuckedWings`, and `BirdBoost_PowerStroke`. The in-game model remains `Assets/Art/Bird/BirdRig.fbx`. Unity uses `BirdBoostStable.anim` and `BirdDiveStable.anim`, derived from the separate animation FBXs.
 
-To adjust Boost, open `BirdAnimations.blend`, select **Armature**, enter **Pose Mode**, and select `BirdBoost_PowerStroke` in the **Dope Sheet → Action Editor**. The action runs from frames **1–28** at **30 fps**. Frame 4 raises the wings, frame 11 drives them down, frame 22 partly streamlines them, and frame 28 returns to Glide. Save the `.blend`, then export **Armature** and **model** to `../../Assets/Art/Bird/BirdBoost.fbx` with **Selected Objects** and **Bake Animation** enabled. Disable **NLA Strips**, **All Actions**, and **Add Leaf Bones**. The model root must be included so Unity's animation paths match the gameplay bird.
+To adjust Boost, open `BirdAnimations.blend`, select **Armature**, enter **Pose Mode**, and select `BirdBoost_PowerStroke` in the **Dope Sheet → Action Editor**. The action runs from frames **1–28** at **30 fps**. Frame 4 raises the wings, frame 9 drives them down hard, frames 13–17 tuck them, and the tuck holds to frame 28. Unity's Animator blends back to Glide afterward. Save the `.blend`, then export **Armature** and **model** to `../../Assets/Art/Bird/BirdBoost.fbx` with **Selected Objects** and **Bake Animation** enabled. Disable **NLA Strips**, **All Actions**, and **Add Leaf Bones**. The model root must be included so Unity's animation paths match the gameplay bird.
 
 After exporting either animation FBX, choose **Fly → Bird → Rebuild Stable Pose Clips** in Unity. The FBX exports contain zeroed bone positions that collapse the bird when played directly. This editor command keeps the keyed rotations and restores the original rig's bone positions in the game clips.
 
-`build_boost.py` generated the initial Boost action and master file from `BirdDive.blend`. It overwrites the Boost action if rerun, so after making manual edits in Blender, export from `BirdAnimations.blend` directly. `render_boost.py` renders preview frames from the open Blender file.
+`build_boost.py` rebuilds the Boost action in `BirdAnimations.blend`. It overwrites that action if rerun, so after making manual edits in Blender, export from `BirdAnimations.blend` directly. `render_boost.py` renders preview frames from the open Blender file.
 
 ## Earlier Dive source
 
