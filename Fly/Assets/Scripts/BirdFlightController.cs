@@ -33,6 +33,13 @@ public class BirdFlightController : MonoBehaviour
     [SerializeField] private float diveExtraSpeed = 4.5f;
     [SerializeField] private float diveAcceleration = 8f;
 
+    [Header("Boost")]
+    [SerializeField] private float boostExtraSpeed = 8f;
+    [SerializeField] private float boostDuration = 0.9f;
+    [SerializeField] private float boostCooldown = 3.5f;
+    [SerializeField] private float boostAcceleration = 32f;
+    [SerializeField] private float boostFadeSpeed = 9f;
+
     [Header("Flap")]
     [SerializeField] private float flapImpulse = 5f;
     [SerializeField] private float maxVerticalSpeed = 6.5f;
@@ -50,6 +57,9 @@ public class BirdFlightController : MonoBehaviour
     private bool planeControls;
     private Quaternion headingRotation;
     private float currentForwardSpeed;
+    private float boostSpeed;
+    private float boostEndTime;
+    private float nextBoostTime;
     private float verticalVelocity;
     private Vector3 travelDirection;
     private float nextFlapTime;
@@ -63,10 +73,13 @@ public class BirdFlightController : MonoBehaviour
     private bool isDiving;
     private bool recoveringFromDive;
 
-    public float CurrentForwardSpeed => currentForwardSpeed;
-    public float MaxForwardSpeed => forwardSpeed + diveSpeedBonus + diveExtraSpeed;
+    public float CurrentForwardSpeed => currentForwardSpeed + boostSpeed;
+    public float MaxForwardSpeed => forwardSpeed + diveSpeedBonus + diveExtraSpeed + boostExtraSpeed;
     public bool IsDiving => isDiving;
+    public bool IsBoosting => isFlying && Time.time < boostEndTime;
     public bool PlaneControls => planeControls;
+    public float BoostReadyFraction => boostCooldown <= 0f
+        ? 1f : Mathf.Clamp01(1f - (nextBoostTime - Time.time) / boostCooldown);
     public float FlapReadyFraction => flapCooldown <= 0f
         ? 1f : Mathf.Clamp01(1f - (nextFlapTime - Time.time) / flapCooldown);
 
@@ -123,6 +136,10 @@ public class BirdFlightController : MonoBehaviour
                 if (birdAnimator != null) birdAnimator.SetTrigger("Flap");
                 if (flightAudio != null) flightAudio.PlayFlap();
             }
+
+            if (keyboard.leftShiftKey.wasPressedThisFrame
+                || keyboard.rightShiftKey.wasPressedThisFrame)
+                TryBoost();
         }
 
         float deltaTime = Time.deltaTime;
@@ -187,19 +204,22 @@ public class BirdFlightController : MonoBehaviour
         currentForwardSpeed = Mathf.MoveTowards(
             currentForwardSpeed, targetSpeed,
             (isDiving ? diveAcceleration : speedAcceleration) * deltaTime);
+        boostSpeed = Mathf.MoveTowards(boostSpeed,
+            IsBoosting ? boostExtraSpeed : 0f,
+            (IsBoosting ? boostAcceleration : boostFadeSpeed) * deltaTime);
         if (flightAudio != null)
-            flightAudio.UpdateWind(currentForwardSpeed, forwardSpeed,
-                diveSpeedBonus + diveExtraSpeed);
+            flightAudio.UpdateWind(CurrentForwardSpeed, forwardSpeed,
+                diveSpeedBonus + diveExtraSpeed + boostExtraSpeed);
 
         float sinkRate = Mathf.Clamp(
-            glideSinkRate + (forwardSpeed - currentForwardSpeed) * lowSpeedSinkMultiplier,
+            glideSinkRate + (forwardSpeed - CurrentForwardSpeed) * lowSpeedSinkMultiplier,
             0.25f, 3.2f);
         verticalVelocity = Mathf.MoveTowards(
             verticalVelocity, -sinkRate, glideGravity * deltaTime);
         travelDirection = Vector3.Slerp(
             travelDirection, transform.forward,
             1f - Mathf.Exp(-headingResponse * deltaTime)).normalized;
-        transform.position += (travelDirection * currentForwardSpeed
+        transform.position += (travelDirection * CurrentForwardSpeed
             + Vector3.up * verticalVelocity) * deltaTime;
 
         if (visual != null)
@@ -228,6 +248,15 @@ public class BirdFlightController : MonoBehaviour
         RespawnAt(startPosition, startRotation);
     }
 
+    public bool TryBoost()
+    {
+        if (!isFlying || Time.timeScale == 0f || Time.time < nextBoostTime) return false;
+
+        boostEndTime = Time.time + boostDuration;
+        nextBoostTime = Time.time + boostCooldown;
+        return true;
+    }
+
     public void RespawnAt(Vector3 position, Quaternion rotation)
     {
         transform.SetPositionAndRotation(position, rotation);
@@ -237,6 +266,9 @@ public class BirdFlightController : MonoBehaviour
         turnRate = 0f;
         rollAngle = 0f;
         currentForwardSpeed = forwardSpeed;
+        boostSpeed = 0f;
+        boostEndTime = 0f;
+        nextBoostTime = 0f;
         verticalVelocity = 0f;
         travelDirection = transform.forward;
         nextFlapTime = 0f;
@@ -261,6 +293,8 @@ public class BirdFlightController : MonoBehaviour
         recoveringFromDive = false;
         if (birdAnimator != null) birdAnimator.SetBool("Diving", false);
         verticalVelocity = 0f;
+        boostSpeed = 0f;
+        boostEndTime = 0f;
         if (flightAudio != null) flightAudio.StopWind();
     }
 }
