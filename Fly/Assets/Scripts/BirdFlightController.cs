@@ -23,6 +23,7 @@ public class BirdFlightController : MonoBehaviour
     [SerializeField] private float dodgeDuration = 0.32f;
     [SerializeField] private float dodgeCooldown = 0.6f;
     [SerializeField] private float dodgeBankAngle = 28f;
+    [SerializeField] private float dodgeRollDuration = 0.4f;
 
     [Header("Glide")]
     [SerializeField] private float speedAcceleration = 2.5f;
@@ -257,7 +258,8 @@ public class BirdFlightController : MonoBehaviour
             transform.position += dodgeWorldDirection
                 * ((easedProgress - dodgeLastProgress) * dodgeDistance);
             dodgeLastProgress = easedProgress;
-            if (progress >= 1f) dodgeSide = 0f;
+            if (progress >= 1f && Time.time - dodgeStartedAt >= dodgeRollDuration)
+                dodgeSide = 0f;
         }
 
         if (visual != null)
@@ -272,7 +274,12 @@ public class BirdFlightController : MonoBehaviour
                     -bankAmount * bankAngle + dodgeLean);
             smoothedVisualRotation = Quaternion.Slerp(
                 smoothedVisualRotation, bank, 1f - Mathf.Exp(-8f * deltaTime));
-            visual.localRotation = smoothedVisualRotation;
+            float rollProgress = Mathf.Clamp01((Time.time - dodgeStartedAt)
+                / Mathf.Max(dodgeRollDuration, 0.01f));
+            float dodgeRollAngle = dodgeSide == 0f ? 0f : -dodgeSide * 360f
+                * Mathf.SmoothStep(0f, 1f, rollProgress);
+            visual.localRotation = smoothedVisualRotation
+                * Quaternion.AngleAxis(dodgeRollAngle, Vector3.forward);
         }
     }
 
@@ -280,7 +287,8 @@ public class BirdFlightController : MonoBehaviour
     {
         dodgeSide = direction;
         dodgeStartedAt = Time.time;
-        nextDodgeTime = Time.time + Mathf.Max(dodgeCooldown, dodgeDuration);
+        nextDodgeTime = Time.time + Mathf.Max(
+            dodgeCooldown, Mathf.Max(dodgeDuration, dodgeRollDuration));
         dodgeLastProgress = 0f;
         Vector3 right = headingRotation * Vector3.right;
         right.y = 0f;
