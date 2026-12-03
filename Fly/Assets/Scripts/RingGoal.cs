@@ -3,6 +3,9 @@ using UnityEngine.InputSystem;
 
 public class RingGoal : MonoBehaviour
 {
+    private const string CheckpointChimePath = "RingSounds/Checkpoint Chime";
+    private const string FinishChimePath = "RingSounds/Finish Chime";
+
     [SerializeField] private Transform bird;
     [SerializeField] private Transform[] rings;
     [SerializeField] private FlightUI flightUI;
@@ -13,6 +16,8 @@ public class RingGoal : MonoBehaviour
     [SerializeField] private float collisionRadius = 0.4f;
     [SerializeField] private Vector3 courseMin = new Vector3(-50f, 1f, -15f);
     [SerializeField] private Vector3 courseMax = new Vector3(50f, 35f, 100f);
+    [SerializeField, Range(0f, 1f)] private float checkpointChimeVolume = 0.38f;
+    [SerializeField, Range(0f, 1f)] private float finishChimeVolume = 0.55f;
 
     private readonly RaycastHit[] collisionHits = new RaycastHit[16];
     private Vector3 previousBirdPosition;
@@ -22,6 +27,18 @@ public class RingGoal : MonoBehaviour
     private int nextRingIndex;
     private float runStartedAt;
     private float finishTimeSeconds;
+    private AudioSource chimeSource;
+    private AudioClip checkpointChime;
+    private AudioClip finishChime;
+
+    private void Awake()
+    {
+        checkpointChime = Resources.Load<AudioClip>(CheckpointChimePath);
+        finishChime = Resources.Load<AudioClip>(FinishChimePath);
+        chimeSource = gameObject.AddComponent<AudioSource>();
+        chimeSource.playOnAwake = false;
+        chimeSource.spatialBlend = 0f;
+    }
 
     private void Start()
     {
@@ -64,6 +81,10 @@ public class RingGoal : MonoBehaviour
         {
             WindRingVisual visual = rings[nextRingIndex].GetComponentInChildren<WindRingVisual>(true);
             if (visual != null) visual.OnPassed();
+            bool finished = nextRingIndex == rings.Length - 1;
+            AudioClip chime = finished ? finishChime : checkpointChime;
+            if (chime != null)
+                chimeSource.PlayOneShot(chime, finished ? finishChimeVolume : checkpointChimeVolume);
             nextRingIndex++;
             if (nextRingIndex == rings.Length)
             {
