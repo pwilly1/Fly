@@ -44717,6 +44717,9 @@ MonoBehaviour:
   speedAcceleration: 6
   climbSpeedPenalty: 3
   diveSpeedBonus: 3.5
+  divePitchSpeed: 140
+  diveExtraSpeed: 6.5
+  diveAcceleration: 18
   glideSinkRate: 0.8
   lowSpeedSinkMultiplier: 0.75
   glideGravity: 5

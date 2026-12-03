@@ -35,10 +35,10 @@ public class BirdFlightController : MonoBehaviour
 
     [Header("Dive")]
     [SerializeField] private float divePitchAngle = 55f;
-    [SerializeField] private float divePitchSpeed = 110f;
+    [SerializeField] private float divePitchSpeed = 140f;
     [SerializeField] private float diveRecoverySpeed = 45f;
-    [SerializeField] private float diveExtraSpeed = 4.5f;
-    [SerializeField] private float diveAcceleration = 8f;
+    [SerializeField] private float diveExtraSpeed = 6.5f;
+    [SerializeField] private float diveAcceleration = 18f;
 
     [Header("Boost")]
     [SerializeField] private float boostExtraSpeed = 8f;
