@@ -7,6 +7,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private GameObject mapScreen;
     [SerializeField] private GameObject birdScreen;
     [SerializeField] private GameObject settingsScreen;
+    [SerializeField] private GameObject creditsScreen;
 
     private void Start()
     {
@@ -19,6 +20,7 @@ public class MainMenuController : MonoBehaviour
     public void ShowMaps() => Show(mapScreen);
     public void ShowBirds() => Show(birdScreen);
     public void ShowSettings() => Show(settingsScreen);
+    public void ShowCredits() => Show(creditsScreen);
 
     public void StartForest()
     {
@@ -36,5 +38,6 @@ public class MainMenuController : MonoBehaviour
         mapScreen.SetActive(screen == mapScreen);
         birdScreen.SetActive(screen == birdScreen);
         settingsScreen.SetActive(screen == settingsScreen);
+        if (creditsScreen != null) creditsScreen.SetActive(screen == creditsScreen);
     }
 }
