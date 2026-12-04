@@ -65,8 +65,9 @@ public class FollowCamera : MonoBehaviour
     {
         if (lookingAround)
         {
-            lookYaw = Mathf.Repeat(lookYaw + mouseDelta.x * lookSensitivity + 180f, 360f) - 180f;
-            lookPitch = Mathf.Clamp(lookPitch + mouseDelta.y * lookSensitivity,
+            float sensitivity = lookSensitivity * GameSettings.LookSpeed;
+            lookYaw = Mathf.Repeat(lookYaw + mouseDelta.x * sensitivity + 180f, 360f) - 180f;
+            lookPitch = Mathf.Clamp(lookPitch + mouseDelta.y * sensitivity,
                 minLookPitch, maxLookPitch);
             lookWeight = 1f;
         }
