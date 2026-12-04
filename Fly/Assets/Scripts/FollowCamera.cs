@@ -14,12 +14,28 @@ public class FollowCamera : MonoBehaviour
     [SerializeField] private float maxLookPitch = 50f;
     [SerializeField] private float returnSharpness = 5f;
 
+    [Header("Boost Field Of View")]
+    [SerializeField] private float boostFovIncrease = 4f;
+    [SerializeField] private float boostFovInSharpness = 9f;
+    [SerializeField] private float boostFovOutSharpness = 4f;
+
+    private Camera viewCamera;
+    private BirdFlightController targetFlight;
+    private float baseFieldOfView;
+
     private float lookYaw;
     private float lookPitch;
     private float lookWeight;
     private bool cursorCaptured;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
+
+    private void Awake()
+    {
+        viewCamera = GetComponent<Camera>();
+        if (viewCamera != null) baseFieldOfView = viewCamera.fieldOfView;
+        if (target != null) targetFlight = target.GetComponent<BirdFlightController>();
+    }
 
     private void LateUpdate()
     {
@@ -32,6 +48,17 @@ public class FollowCamera : MonoBehaviour
         else if (!lookingAround && cursorCaptured) ReleaseCursor();
 
         UpdateCamera(lookingAround, lookingAround ? mouse.delta.ReadValue() : Vector2.zero);
+        UpdateFieldOfView();
+    }
+
+    private void UpdateFieldOfView()
+    {
+        if (viewCamera == null) return;
+        bool boosting = targetFlight != null && targetFlight.IsBoosting;
+        float desired = baseFieldOfView + (boosting ? boostFovIncrease : 0f);
+        float sharpness = boosting ? boostFovInSharpness : boostFovOutSharpness;
+        float blend = 1f - Mathf.Exp(-sharpness * Time.deltaTime);
+        viewCamera.fieldOfView = Mathf.Lerp(viewCamera.fieldOfView, desired, blend);
     }
 
     private void UpdateCamera(bool lookingAround, Vector2 mouseDelta)
@@ -69,6 +96,7 @@ public class FollowCamera : MonoBehaviour
     public void SetTarget(Transform followTarget)
     {
         target = followTarget;
+        targetFlight = target != null ? target.GetComponent<BirdFlightController>() : null;
         lookYaw = 0f;
         lookPitch = 0f;
         lookWeight = 0f;
@@ -94,6 +122,7 @@ public class FollowCamera : MonoBehaviour
     private void OnDisable()
     {
         if (cursorCaptured) ReleaseCursor();
+        if (viewCamera != null) viewCamera.fieldOfView = baseFieldOfView;
     }
 
     private void OnApplicationFocus(bool hasFocus)

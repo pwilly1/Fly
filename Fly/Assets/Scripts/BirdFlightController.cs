@@ -116,6 +116,8 @@ public class BirdFlightController : MonoBehaviour
             visual.gameObject.AddComponent<BirdMeshBinder>();
         flightAudio = GetComponent<BirdFlightAudio>();
         if (flightAudio == null) flightAudio = gameObject.AddComponent<BirdFlightAudio>();
+        if (GetComponent<BirdBoostTrails>() == null)
+            gameObject.AddComponent<BirdBoostTrails>();
     }
 
     private void Update()
@@ -237,7 +239,8 @@ public class BirdFlightController : MonoBehaviour
             (IsBoosting ? boostAcceleration : boostFadeSpeed) * deltaTime);
         if (flightAudio != null)
             flightAudio.UpdateWind(CurrentForwardSpeed, forwardSpeed,
-                diveSpeedBonus + diveExtraSpeed + boostExtraSpeed);
+                diveSpeedBonus + diveExtraSpeed + boostExtraSpeed,
+                isDiving, IsBoosting);
 
         float sinkRate = Mathf.Clamp(
             glideSinkRate + (forwardSpeed - CurrentForwardSpeed) * lowSpeedSinkMultiplier,
@@ -294,6 +297,7 @@ public class BirdFlightController : MonoBehaviour
         Vector3 right = headingRotation * Vector3.right;
         right.y = 0f;
         dodgeWorldDirection = right.normalized * direction;
+        if (flightAudio != null) flightAudio.PlayDodge(direction);
         if (birdAnimator != null)
         {
             birdAnimator.ResetTrigger("Flap");
