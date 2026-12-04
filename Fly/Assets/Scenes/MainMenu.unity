@@ -1576,7 +1576,7 @@ GameObject:
   - component: {fileID: 451031481}
   - component: {fileID: 451031480}
   m_Layer: 0
-  m_Name: Nature models card
+  m_Name: Quaternius assets card
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3156,7 +3156,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Nature models
+  m_Text: Quaternius assets
 --- !u!222 &819696056
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6149,7 +6149,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'Selected trees and rocks: Quaternius
+  m_Text: 'Trees and rocks from the
 
     Stylized Nature MegaKit (CC0).'
 --- !u!222 &1723002787

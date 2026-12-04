@@ -9,7 +9,7 @@ These credits cover assets used by the current MainMenu and Forest scenes. The i
 
 ## Third-party art and type
 
-- Selected trees and rocks: [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html) by Quaternius, listed as CC0 by the creator. See `Assets/Art/QuaterniusTrees/SOURCE.md` and `Assets/Art/QuaterniusRocks/SOURCE.md` for the imported subset.
+- Quaternius trees and rocks used in the Forest: [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html), listed as CC0 by Quaternius. See `Assets/Art/QuaterniusTrees/SOURCE.md` and `Assets/Art/QuaterniusRocks/SOURCE.md` for the imported assets.
 - Forest skybox: [AllSky Free - 10 Sky / Skybox Set](https://assetstore.unity.com/packages/2d/textures-materials/sky/allsky-free-10-sky-skybox-set-146014) by rpgwhitelock, under the Standard Unity Asset Store EULA.
 - Menu typeface: [DM Serif Display](https://github.com/googlefonts/dm-fonts) designed by Colophon Foundry and distributed through Google Fonts under the SIL Open Font License 1.1. The included license is `Assets/UI/Menu/DMSerifDisplay-OFL.txt`.
 
