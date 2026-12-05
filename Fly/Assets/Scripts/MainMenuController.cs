@@ -6,6 +6,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private GameObject titleScreen;
     [SerializeField] private GameObject mapScreen;
     [SerializeField] private GameObject birdScreen;
+    [SerializeField] private GameObject preflightScreen;
     [SerializeField] private GameObject settingsScreen;
     [SerializeField] private GameObject creditsScreen;
 
@@ -19,6 +20,7 @@ public class MainMenuController : MonoBehaviour
     public void ShowTitle() => Show(titleScreen);
     public void ShowMaps() => Show(mapScreen);
     public void ShowBirds() => Show(birdScreen);
+    public void ShowPreflight() => Show(preflightScreen);
     public void ShowSettings() => Show(settingsScreen);
     public void ShowCredits() => Show(creditsScreen);
 
@@ -37,6 +39,7 @@ public class MainMenuController : MonoBehaviour
         titleScreen.SetActive(screen == titleScreen);
         mapScreen.SetActive(screen == mapScreen);
         birdScreen.SetActive(screen == birdScreen);
+        preflightScreen.SetActive(screen == preflightScreen);
         settingsScreen.SetActive(screen == settingsScreen);
         if (creditsScreen != null) creditsScreen.SetActive(screen == creditsScreen);
     }

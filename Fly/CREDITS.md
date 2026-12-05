@@ -5,7 +5,7 @@ These credits cover assets used by the current MainMenu and Forest scenes. The i
 ## Project
 
 - Game concept, art direction, level layout, and selection of assets: Preston Willis.
-- Game development and adaptation of assets: Preston Willis with Codex assistance, using Unity and Blender.
+- Game development and adaptation of assets: Preston Willis. Made in Unity, with bird animation edited in Blender.
 
 ## Third-party art and type
 
@@ -24,7 +24,7 @@ The bird's editable animation source is `ArtSource/Bird/BirdAnimations.blend`.
 
 ## Assets made for Fly
 
-- Forest terrain, river, flight rings, menu panels, and interface graphics: created for this project with AI-assisted development. The menu backdrop is a capture of the Forest scene.
+- Forest terrain, river, flight rings, menu panels, and interface graphics: created for this project. The menu backdrop is a capture of the Forest scene.
 - Wing flap, flight wind, dodge whoosh, checkpoint chime, and finish chime: synthesized sound effects created for this project.
 
 Unity and Blender are the tools used to build and edit the game; their names here are acknowledgments, not claims that they supplied the game's art.
