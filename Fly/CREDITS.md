@@ -1,6 +1,6 @@
 # Fly credits
 
-These credits cover assets used by the current MainMenu and Forest scenes. The in-game Credits screen shows the short version.
+These credits cover assets used by the MainMenu, Forest, and CanyonTerrain scenes. The in-game Credits screen shows the short version.
 
 ## Project
 
@@ -11,6 +11,7 @@ These credits cover assets used by the current MainMenu and Forest scenes. The i
 
 - Quaternius trees and rocks used in the Forest: [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html), listed as CC0 by Quaternius. See `Assets/Art/QuaterniusTrees/SOURCE.md` and `Assets/Art/QuaterniusRocks/SOURCE.md` for the imported assets.
 - Forest skybox: [AllSky Free - 10 Sky / Skybox Set](https://assetstore.unity.com/packages/2d/textures-materials/sky/allsky-free-10-sky-skybox-set-146014) by rpgwhitelock, under the Standard Unity Asset Store EULA.
+- CanyonTerrain ground and cliff textures: [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) and [Mossy Rock](https://polyhaven.com/a/mossy_rock) by Rob Tuytel, and [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) by Amal Kumar, all under CC0. See `Assets/Art/CanyonTerrain/SOURCE.md`.
 - Interface typeface: [Lato](https://github.com/google/fonts/tree/main/ofl/lato) designed by Łukasz Dziedzic and distributed through Google Fonts under the SIL Open Font License 1.1. The included license is `Assets/UI/Fonts/Lato-OFL.txt`.
 - Previously used typeface still included in the project: [DM Serif Display](https://github.com/googlefonts/dm-fonts) designed by Colophon Foundry under the SIL Open Font License 1.1. Its license is `Assets/UI/Menu/DMSerifDisplay-OFL.txt`.
 
