@@ -26,7 +26,7 @@ The bird's editable animation source is `ArtSource/Bird/BirdAnimations.blend`.
 ## Assets made for Fly
 
 - Forest terrain, river, flight rings, menu panels, and interface graphics: created for this project. The menu backdrop is a capture of the Forest scene.
-- Wing flap, flight wind, dodge whoosh, checkpoint chime, and finish chime: synthesized sound effects created for this project.
+- Menu click, wing flap, flight wind, dodge whoosh, checkpoint chime, and finish chime: synthesized sound effects created for this project.
 
 ## Music
 

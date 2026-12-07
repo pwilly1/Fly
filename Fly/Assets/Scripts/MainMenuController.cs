@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,12 +10,16 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private GameObject preflightScreen;
     [SerializeField] private GameObject settingsScreen;
     [SerializeField] private GameObject creditsScreen;
+    [SerializeField] private AudioSource clickSource;
+    [SerializeField] private AudioClip clickClip;
+
+    private bool exiting;
 
     private void Start()
     {
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        ShowTitle();
+        SetScreen(titleScreen);
     }
 
     public void ShowTitle() => Show(titleScreen);
@@ -26,15 +31,27 @@ public class MainMenuController : MonoBehaviour
 
     public void StartForest()
     {
-        SceneManager.LoadScene("Forest");
+        if (exiting) return;
+        exiting = true;
+        PlayClick();
+        StartCoroutine(FinishClickThen(() => SceneManager.LoadScene("Forest")));
     }
 
     public void Quit()
     {
-        Application.Quit();
+        if (exiting) return;
+        exiting = true;
+        PlayClick();
+        StartCoroutine(FinishClickThen(Application.Quit));
     }
 
     private void Show(GameObject screen)
+    {
+        PlayClick();
+        SetScreen(screen);
+    }
+
+    private void SetScreen(GameObject screen)
     {
         titleScreen.SetActive(screen == titleScreen);
         mapScreen.SetActive(screen == mapScreen);
@@ -42,5 +59,18 @@ public class MainMenuController : MonoBehaviour
         preflightScreen.SetActive(screen == preflightScreen);
         settingsScreen.SetActive(screen == settingsScreen);
         if (creditsScreen != null) creditsScreen.SetActive(screen == creditsScreen);
+    }
+
+    private void PlayClick()
+    {
+        if (clickSource != null && clickClip != null)
+            clickSource.PlayOneShot(clickClip);
+    }
+
+    private IEnumerator FinishClickThen(System.Action action)
+    {
+        if (clickSource != null && clickClip != null)
+            yield return new WaitForSecondsRealtime(clickClip.length);
+        action();
     }
 }
