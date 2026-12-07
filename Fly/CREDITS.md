@@ -28,4 +28,8 @@ The bird's editable animation source is `ArtSource/Bird/BirdAnimations.blend`.
 - Forest terrain, river, flight rings, menu panels, and interface graphics: created for this project. The menu backdrop is a capture of the Forest scene.
 - Wing flap, flight wind, dodge whoosh, checkpoint chime, and finish chime: synthesized sound effects created for this project.
 
+## Music
+
+- Main menu: [Up in the Sky](https://opengameart.org/content/up-in-the-sky) by Memoraphile (You're Perfect Studio), used under CC0. See `Assets/Audio/Music/SOURCE.md`.
+
 Unity and Blender are the tools used to build and edit the game; their names here are acknowledgments, not claims that they supplied the game's art.
