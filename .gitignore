@@ -1,2 +1,6 @@
 # Backup of the repository Unity created automatically
 .unity-created-repo-backup/
+
+# Fab source files are installed locally; their Unity metadata preserves scene references.
+Fly/Assets/Art/QuixelNordicCliff/*.fbx
+Fly/Assets/Art/QuixelNordicCliff/*.jpg
